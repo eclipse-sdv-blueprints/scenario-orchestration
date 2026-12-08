@@ -45,7 +45,7 @@ main() {
   RUN_START_TS="$(on_master 'date -u +%Y-%m-%dT%H:%M:%SZ')"
   [[ -n "${RUN_START_TS}" ]] || { err "Could not read the master clock."; exit 1; }
   # GUEST_NODE_NAME is rendered into the workload YAMLs by the serial-bridge.
-  on_master "cd '$MASTER_SERIAL_BRIDGE_DIR'; MASTER_IP='$MASTER_NODE_IP' GUEST_NODE_NAME='$GUEST_NODE_NAME' docker compose up -d"
+  on_master "cd '$MASTER_SERIAL_BRIDGE_DIR'; MASTER_IP='$MASTER_NODE_IP' GUEST_NODE_NAME='$GUEST_NODE_NAME' TARGET_PLATFORM='$TARGET_PLATFORM' TIMPANI_CPU_AFFINITY='$TIMPANI_CPU_AFFINITY' NORMAL_CPU_AFFINITY='$NORMAL_CPU_AFFINITY' docker compose up -d"
 
   info "Step 2) master: pullpiri runtime install script (server, player, master nodeagent)"
   on_master_sudo "bash '$MASTER_TEST_SCRIPT_DIR/pullpiri/scripts/install-pullpiri.sh' '$MASTER_NODE_IP' '$MASTER_NODE_NAME'"
@@ -61,7 +61,7 @@ main() {
 
   info "Step 5) master: start timpani-o (container)"
   # Load the timpani-o image and run it as a container (see timpani/scripts/install-timpani-o.sh).
-  on_master_sudo "MASTER_NODE_NAME='$MASTER_NODE_NAME' GUEST_NODE_NAME='$GUEST_NODE_NAME' bash '$MASTER_TEST_SCRIPT_DIR/timpani/scripts/install-timpani-o.sh'"
+  on_master_sudo "MASTER_NODE_NAME='$MASTER_NODE_NAME' GUEST_NODE_NAME='$GUEST_NODE_NAME' MASTER_AVAILABLE_CPUS='$MASTER_AVAILABLE_CPUS' GUEST_AVAILABLE_CPUS='$GUEST_AVAILABLE_CPUS' MASTER_MAX_MEMORY_MB='$MASTER_MAX_MEMORY_MB' GUEST_MAX_MEMORY_MB='$GUEST_MAX_MEMORY_MB' MASTER_ARCHITECTURE='$MASTER_ARCHITECTURE' GUEST_ARCHITECTURE='$GUEST_ARCHITECTURE' TIMPANI_O_IMAGE='$TIMPANI_O_IMAGE' NODE_CONFIG_YAML='$NODE_CONFIG_YAML' bash '$MASTER_TEST_SCRIPT_DIR/timpani/scripts/install-timpani-o.sh'"
   info "Step 5) timpani-o container started on master (logs: sudo podman logs -f timpani-o)"
 
   info "Allowing guest-to-TIMPANI-O forwarded connections"
@@ -102,7 +102,7 @@ main() {
 
   info "Step 7) guest: install & start timpani-n (systemd service)"
   # timpani-n runs on the guest and connects back to the master node IP.
-  on_guest_sudo "NODE_NAME='$GUEST_NODE_NAME' NODE_IP='$MASTER_NODE_IP' bash '$GUEST_TEST_SCRIPT_DIR/timpani/scripts/install-timpani-n.sh'"
+  on_guest_sudo "NODE_NAME='$GUEST_NODE_NAME' NODE_IP='$MASTER_NODE_IP' TIMPANI_N_PACKAGE='$TIMPANI_N_PACKAGE' bash '$GUEST_TEST_SCRIPT_DIR/timpani/scripts/install-timpani-n.sh'"
   info "Step 7) timpani-n service started on guest (logs: sudo journalctl -u timpani-n -f)"
 
   info "Done."

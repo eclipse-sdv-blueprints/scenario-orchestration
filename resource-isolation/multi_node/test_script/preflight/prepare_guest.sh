@@ -26,10 +26,20 @@ main() {
   require_cmd sudo
   require_cmd podman
   require_cmd arduino-cli
+  require_cmd findmnt
+  require_cmd systemd-tmpfiles
 
   info "=== Guest preflight ==="
   info "NUC_GUEST_DIR=$GUEST_NUC_GUEST_DIR"
   [[ -d "$GUEST_NUC_GUEST_DIR" ]] || { err "missing dir: $GUEST_NUC_GUEST_DIR"; exit 1; }
+
+  info "Prepare shared LED state on tmpfs"
+  [[ "$(findmnt -n -o FSTYPE -T /run)" == tmpfs ]] \
+    || { err "/run must be backed by tmpfs"; exit 1; }
+  printf 'd /run/resiso-led-sync 0755 root root -\n' \
+    | sudo tee /etc/tmpfiles.d/resiso-led-sync.conf >/dev/null
+  sudo chmod 0644 /etc/tmpfiles.d/resiso-led-sync.conf
+  sudo systemd-tmpfiles --create /etc/tmpfiles.d/resiso-led-sync.conf
 
   ensure_arduino_lib "Adafruit NeoPixel"
 
@@ -74,7 +84,7 @@ main() {
   info "Ensure stress-ng image"
   if ! sudo podman image exists localhost/stress-ng:latest; then
     sudo podman build -t localhost/stress-ng:latest - <<'EOF'
-FROM alpine:latest
+FROM docker.io/library/alpine:latest
 RUN apk add --no-cache stress-ng
 ENTRYPOINT ["stress-ng"]
 EOF

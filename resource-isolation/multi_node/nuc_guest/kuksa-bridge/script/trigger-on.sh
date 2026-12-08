@@ -14,6 +14,15 @@
 
 # Trigger CPU Load ON - Start workload
 
+case "${TARGET_PLATFORM:-x86_64}" in
+    x86_64) CPU_WORKERS=0 ;;
+    aarch64) CPU_WORKERS=3 ;;
+    *)
+        echo "ERROR: TARGET_PLATFORM must be x86_64 or aarch64 ('${TARGET_PLATFORM}')." >&2
+        exit 1
+        ;;
+esac
+
 # All output goes to stdout so Python can capture it
 {
     echo "========================================="
@@ -32,8 +41,9 @@
 
     # Start stress-ng in a new process group using setsid
     # This ensures all child processes are in the same group for easy cleanup
-    setsid stress-ng --cpu 0 --cpu-method all --timeout 0 >/dev/null 2>&1 &
+    setsid stress-ng --cpu "$CPU_WORKERS" --cpu-method all --timeout 0 >/dev/null 2>&1 &
     STRESS_PID=$!
+    echo "CPU workers: $CPU_WORKERS; timeout: unlimited"
     
     # Save the process group ID for cleanup
     mkdir -p /tmp/stress-ng

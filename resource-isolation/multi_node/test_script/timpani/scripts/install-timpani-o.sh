@@ -45,8 +45,8 @@ die() { echo "[install-timpani-o] ERROR: $*" >&2; exit 1; }
 [[ "${EUID}" -eq 0 ]] || die "Please run as root: sudo $0"
 
 build_cpu_list() {
-    if [[ -n "${AVAILABLE_CPUS:-}" ]]; then
-        printf '%s' "${AVAILABLE_CPUS}"
+    if [[ -n "${1:-${AVAILABLE_CPUS:-}}" ]]; then
+        printf '%s' "${1:-${AVAILABLE_CPUS}}"
         return 0
     fi
     printf '%s' "[12, 13, 14, 15]"
@@ -64,13 +64,17 @@ render_node_config() {
     [[ -f "${NODE_CONFIG_TEMPLATE}" ]] || die "Template not found: ${NODE_CONFIG_TEMPLATE}"
 
     local content master_cpus guest_cpus
-    master_cpus="$(build_cpu_list)"
-    guest_cpus="$(build_cpu_list)"
+    master_cpus="$(build_cpu_list "${MASTER_AVAILABLE_CPUS:-}")"
+    guest_cpus="$(build_cpu_list "${GUEST_AVAILABLE_CPUS:-}")"
     content="$(<"${NODE_CONFIG_TEMPLATE}")"
     content="${content//\$\{MASTER_NODE_NAME\}/${master}}"
     content="${content//\$\{GUEST_NODE_NAME\}/${guest}}"
     content="${content//\$\{MASTER_AVAILABLE_CPUS\}/${master_cpus}}"
     content="${content//\$\{GUEST_AVAILABLE_CPUS\}/${guest_cpus}}"
+    content="${content//\$\{MASTER_MAX_MEMORY_MB\}/${MASTER_MAX_MEMORY_MB:-31000}}"
+    content="${content//\$\{GUEST_MAX_MEMORY_MB\}/${GUEST_MAX_MEMORY_MB:-31114}}"
+    content="${content//\$\{MASTER_ARCHITECTURE\}/${MASTER_ARCHITECTURE:-x86_64}}"
+    content="${content//\$\{GUEST_ARCHITECTURE\}/${GUEST_ARCHITECTURE:-x86_64}}"
     install -d -m 0755 "${RENDER_DIR}"
     NODE_CONFIG_YAML="${RENDER_DIR}/node_configurations.yaml"
     printf '%s\n' "${content}" > "${NODE_CONFIG_YAML}"
@@ -82,8 +86,25 @@ run_timpani_o() {
     [[ -n "${NODE_CONFIG_YAML}" ]] || render_node_config
     [[ -f "${NODE_CONFIG_YAML}" ]] || die "Node config not found: ${NODE_CONFIG_YAML}"
 
-    log "Pulling image ${TIMPANI_O_IMAGE}..."
-    podman pull "${TIMPANI_O_IMAGE}" || die "Failed to pull ${TIMPANI_O_IMAGE}"
+    case "${TIMPANI_O_IMAGE}" in
+        localhost/*)
+            podman image exists "${TIMPANI_O_IMAGE}" \
+                || die "Local image not loaded: ${TIMPANI_O_IMAGE}"
+            ;;
+        *)
+            log "Pulling image ${TIMPANI_O_IMAGE}..."
+            podman pull "${TIMPANI_O_IMAGE}" || die "Failed to pull ${TIMPANI_O_IMAGE}"
+            ;;
+    esac
+    local expected_arch image_arch
+    case "$(uname -m)" in
+        x86_64) expected_arch=amd64 ;;
+        aarch64) expected_arch=arm64 ;;
+        *) die "Unsupported host architecture: $(uname -m)" ;;
+    esac
+    image_arch="$(podman image inspect --format '{{.Architecture}}' "${TIMPANI_O_IMAGE}")"
+    [[ "${image_arch}" == "${expected_arch}" ]] \
+        || die "Image architecture ${image_arch} does not match host ${expected_arch}"
 
     log "Starting container..."
     podman rm -f "${TIMPANI_O_NAME}" 2>/dev/null || true

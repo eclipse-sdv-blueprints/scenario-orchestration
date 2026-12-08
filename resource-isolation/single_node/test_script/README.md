@@ -4,6 +4,12 @@ Scripts to start and stop the pullpiri + TIMPANI based resource-isolation
 scenario on a single PC. pullpiri, nodeagent, TIMPANI, monitoring and the
 containers all run locally (no SSH, no guest node).
 
+> **Validation status:** aarch64 single-node operation has not been validated,
+> including on Raspberry Pi 5B 8GB. Existing multi-node validation does not
+> establish single-node support or timing guarantees. Current defaults still
+> contain x86_64 CPU assignments; adapt the settings and validate baseline and
+> loaded operation before use on aarch64.
+
 ## Layout
 
 ```
