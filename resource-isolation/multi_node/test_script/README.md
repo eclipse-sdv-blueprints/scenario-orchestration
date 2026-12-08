@@ -165,3 +165,10 @@ The script drives both nodes over SSH in order, then waits for Arduino input at 
 - The workload YAMLs under `serial-bridge/pullpiri-yaml/` are templates and must be sent through the
   serial-bridge; posting them directly leaves the literal `${NODE_NAME}` in place.
 - Scripts work regardless of the current working directory (paths are resolved relative to their own location)
+
+## Shared LED tmpfs
+
+On both platforms, the two LED models bind Guest `/run/resiso-led-sync` into
+container `/tmp`. Guest preflight checks that `/run` is tmpfs and installs
+`/etc/tmpfiles.d/resiso-led-sync.conf` to create the directory at boot.
+Run Guest preflight before the next full stop/run.

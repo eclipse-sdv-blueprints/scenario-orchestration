@@ -121,7 +121,7 @@ spec:
         type: CharDevice
     - name: tmp-sync
       hostPath:
-        path: /tmp
+        path: /run/resiso-led-sync
         type: Directory
   terminationGracePeriodSeconds: 0
   restartPolicy: Never
@@ -160,7 +160,7 @@ spec:
         type: CharDevice
     - name: tmp-sync
       hostPath:
-        path: /tmp
+        path: /run/resiso-led-sync
         type: Directory
   terminationGracePeriodSeconds: 0
   restartPolicy: Never
