@@ -24,7 +24,7 @@ spec:
   - name: led_timpani
     priority: 50
     policy: FIFO
-    cpu_affinity: 4096
+    cpu_affinity: ${TIMPANI_CPU_AFFINITY}
     period: 500000
     release_time: 0
     runtime: 10000
@@ -81,6 +81,9 @@ spec:
   containers:
     - name: kuksa-bridge-container
       image: localhost/resiso-kuksa-bridge-guest:latest
+      env:
+        - name: TARGET_PLATFORM
+          value: "${TARGET_PLATFORM}"
   terminationGracePeriodSeconds: 0
   restartPolicy: Never
 ---
@@ -142,9 +145,9 @@ spec:
         privileged: true
       env:
         - name: CPU_AFFINITY
-          value: "10"
+          value: "${NORMAL_CPU_AFFINITY}"
         - name: BUSY_ITERATIONS
-          value: "10000000"
+          value: "${NORMAL_BUSY_ITERATIONS}"
       volumeMounts:
         - name: arduino-normal-device
           mountPath: /dev/arduino_led_normal

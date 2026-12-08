@@ -74,7 +74,7 @@ main() {
   info "Ensure stress-ng image"
   if ! sudo podman image exists localhost/stress-ng:latest; then
     sudo podman build -t localhost/stress-ng:latest - <<'EOF'
-FROM alpine:latest
+FROM docker.io/library/alpine:latest
 RUN apk add --no-cache stress-ng
 ENTRYPOINT ["stress-ng"]
 EOF

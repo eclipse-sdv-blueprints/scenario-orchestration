@@ -53,6 +53,12 @@ detect_os() {
 OS=$(detect_os)
 log "Detected OS: ${OS}"
 
+case "$(uname -m)" in
+    x86_64) DEB_ARCH=amd64; RPM_ARCH=x86_64; PACKAGE_SUFFIX="" ;;
+    aarch64) DEB_ARCH=arm64; RPM_ARCH=aarch64; PACKAGE_SUFFIX="-arm64" ;;
+    *) die "Unsupported architecture: $(uname -m)" ;;
+esac
+
 # ---------------------------------------------------------------------------
 # install_timpani_n — install the native package from ARTIFACTS_DIR.
 # The package marks system dirs (/etc/default, /usr/lib/systemd*) as its own,
@@ -63,14 +69,18 @@ install_timpani_n() {
     local pkg
     case "${OS}" in
         ubuntu|debian)
-            pkg="${ARTIFACTS_DIR}/timpani-n-${TIMPANI_N_VERSION}-Linux.deb"
+            pkg="${TIMPANI_N_PACKAGE:-${ARTIFACTS_DIR}/timpani-n-${TIMPANI_N_VERSION}-Linux${PACKAGE_SUFFIX}.deb}"
             [[ -f "${pkg}" ]] || die "Package not found: ${pkg}"
+            [[ "$(dpkg-deb -f "${pkg}" Architecture)" == "${DEB_ARCH}" ]] \
+                || die "Package architecture does not match ${DEB_ARCH}: ${pkg}"
             log "Installing ${pkg}..."
             dpkg -i --force-overwrite "${pkg}" || apt-get install -f -y
             ;;
         centos|rhel|fedora)
-            pkg="${ARTIFACTS_DIR}/timpani-n-${TIMPANI_N_VERSION}-Linux.rpm"
+            pkg="${TIMPANI_N_PACKAGE:-${ARTIFACTS_DIR}/timpani-n-${TIMPANI_N_VERSION}-Linux${PACKAGE_SUFFIX}.rpm}"
             [[ -f "${pkg}" ]] || die "Package not found: ${pkg}"
+            [[ "$(rpm -qp --qf '%{ARCH}' "${pkg}")" == "${RPM_ARCH}" ]] \
+                || die "Package architecture does not match ${RPM_ARCH}: ${pkg}"
             log "Installing ${pkg}..."
             rpm -Uvh --replacefiles --replacepkgs "${pkg}" \
                 || die "Failed to install ${pkg}"

@@ -75,6 +75,33 @@ shell rather than committing them to config.env.
 
 ## Test Procedure
 
+Set `TARGET_PLATFORM` in `config.env` or export it before running the scripts.
+It selects the deployment target architecture, not the machine running the scripts.
+
+| Target | TIMPANI CPU / Normal CPU |
+|--------|---------------------------|
+| `x86_64` (default) | 12 / 10 |
+| `aarch64` | 3 / 2 |
+
+For aarch64 targets, use `export TARGET_PLATFORM=aarch64`. CPU lists, memory, architecture
+and the TIMPANI-O image are selected inside `config.env`; individual overrides
+remain supported. The serial-bridge renders the workload values in both YAMLs.
+Rebuild the guest KUKSA bridge image after updating its trigger script.
+
+The aarch64 defaults use Raspberry Pi 5B 8GB as the reference hardware,
+considering CPU clock speed and RAM capacity. They are not universal aarch64
+settings; recalibrate them for other hardware.
+`TIMPANI_N_PACKAGE` selects a native package on the guest.
+A `localhost/` `TIMPANI_O_IMAGE` must be loaded into rootful Podman beforehand;
+other image names retain the registry pull behavior.
+
+Raspberry Pi 5B 8GB storage guidance:
+
+- Used: SanDisk Ultra 32GB microSD supporting SDR104.
+- Recommended: 64GB or larger microSD supporting SDR104 and A2.
+  Prefer Raspberry Pi official SD cards with command queueing support.
+- Best configuration: NVMe SSD with a compatible PCIe adapter/HAT.
+
 ### 1. Prepare (one-time, run directly on each node)
 
 ```bash
