@@ -32,6 +32,10 @@ Two deployment modes are provided.
 | **single_node** | Everything runs on one PC (no SSH) | [single_node/](./single_node) |
 | **multi_node** | Split across master / guest nodes | [multi_node/](./multi_node) |
 
+> **Validation status:** aarch64 single-node operation has not been validated,
+> including on Raspberry Pi 5B 8GB. Existing multi-node validation does not
+> establish single-node support or timing guarantees.
+
 Each mode shares the same sub-folder structure. The multi_node structure is
 split into `nuc_master` and `nuc_guest`, each containing the sub-folders that
 belong to that node. The Arduino sketches used by both modes are kept once in

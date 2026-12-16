@@ -51,7 +51,7 @@ def databroker_worker(client, q, stop_event):
         q.task_done()
 
 def render_yaml(body: str) -> str:
-    """Replace the ${NODE_NAME} placeholder with the guest's Pullpiri node name.
+    """Render the guest node name and platform-specific workload settings.
 
     NODE_NAME is set by the orchestrator (GUEST_NODE_NAME in config.env) and must
     equal the name the guest nodeagent and timpani-n register with.
@@ -61,7 +61,23 @@ def render_yaml(body: str) -> str:
         raise ValueError(
             f"NODE_NAME is empty or invalid ({node_name!r}); set GUEST_NODE_NAME in "
             "test_script/config.env and start the bridge through run_resource_isolation_flow.sh")
-    return body.replace('${NODE_NAME}', node_name)
+    platform = os.environ.get('TARGET_PLATFORM', 'x86_64')
+    if platform not in ('x86_64', 'aarch64'):
+        raise ValueError(f"TARGET_PLATFORM must be x86_64 or aarch64 ({platform!r})")
+    # Pi 5B 8GB: 10M iterations exceeded the no-load 500 ms budget.
+    # Use the calibrated 4.8M; other aarch64 boards need recalibration.
+    normal_iterations = '4800000' if platform == 'aarch64' else '10000000'
+    rt_mask = os.environ.get('TIMPANI_CPU_AFFINITY', '4096')
+    normal_cpu = os.environ.get('NORMAL_CPU_AFFINITY', '10')
+    if not re.fullmatch(r'[1-9][0-9]*', rt_mask):
+        raise ValueError(f"TIMPANI_CPU_AFFINITY must be a positive integer ({rt_mask!r})")
+    if not re.fullmatch(r'[0-9]+', normal_cpu):
+        raise ValueError(f"NORMAL_CPU_AFFINITY must be a non-negative integer ({normal_cpu!r})")
+    return (body.replace('${NODE_NAME}', node_name)
+            .replace('${TARGET_PLATFORM}', platform)
+            .replace('${TIMPANI_CPU_AFFINITY}', rt_mask)
+            .replace('${NORMAL_CPU_AFFINITY}', normal_cpu)
+            .replace('${NORMAL_BUSY_ITERATIONS}', normal_iterations))
 
 def send_yaml_artifact(yaml_path: str):
     # Master's Pullpiri apiserver address. Provided via MASTER_IP (the compose file

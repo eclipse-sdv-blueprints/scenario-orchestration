@@ -12,13 +12,13 @@
 # ********************************************************************************/
 
 # Build stage
-FROM gcc:12 AS builder
+FROM docker.io/library/gcc:12 AS builder
 WORKDIR /build
 COPY led_timpani.c Makefile ./
 RUN make
 
 # Runtime stage
-FROM debian:bookworm-slim
+FROM docker.io/library/debian:bookworm-slim
 RUN apt-get update && apt-get install -y --no-install-recommends tini && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY --from=builder /build/led_timpani ./
